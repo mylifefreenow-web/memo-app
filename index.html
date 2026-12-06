@@ -160,7 +160,7 @@ const MAN=`■ 基本
 ・Safariだけで使っていると、長く使わないときにデータが消えることがあります。必ずホーム画面に追加して使ってください
 ・消したものはゴミ箱から戻せます`;
 function tick(){const d=new Date();$('#hdc').textContent=d.getFullYear()+'/'+pad(d.getMonth()+1)+'/'+pad(d.getDate())+' ('+'日月火水木金土'[d.getDay()]+') '+pad(d.getHours())+':'+pad(d.getMinutes())}
-const VER='v1.2';
+const VER='v1.3';
 function hd(){let t='📒 メモ帳',c='#0a7cff',k=1;const cc=mob()&&cur?byId(cur):null;if(tv){t='🗑 ゴミ箱';c='#d32f2f';k=0}else if(av){t='📦 アーカイブ';c='#8e4ec6';k=0}else if(q){t='🔍 検索';c='#30a46c';k=0}else if(cc){t='📁 '+cc.name;c='#6e6e73';k=0}$('#bk2').disabled=!canBack();$('#hd').style.background=c;$('#hdt').textContent=t;$('#hdv').textContent=VER;$('#hdc').hidden=!k;tick()}
 setInterval(tick,1000);
 const PAL=['#e5484d','#f5a000','#30a46c','#0a7cff','#8e4ec6','#8d8d8d'],SN={manual:'手動',name:'あいうえお',upd:'更新順',pri:'重要度'};
@@ -171,7 +171,7 @@ const loadSet=()=>{try{return JSON.parse(localStorage.getItem('memo-set')||'{}')
 const msg=s=>{const p=el('p','mu',s);p.style.padding='12px';return p};
 function inArch(n,anc){let c=anc?byId(n.parentId):n;while(c){if(c.arch)return true;c=byId(c.parentId)}return false}
 function colors(n,after){const s=el('span');PAL.forEach(c=>{const b=el('button','cl');b.style.background=c;if(n.col===c)b.textContent='✓';b.onclick=()=>{n.col=n.col===c?null:c;persist();after()};s.append(b)});return s}
-function tagDlg(n){dlg('タグ',(b,close)=>{const i=el('input');i.value=(n.tags||[]).join(' ');i.placeholder='スペース区切り(例: 買い物 急ぎ)';b.append(i);const go=()=>{n.tags=i.value.split(/[\s,、　#]+/).filter(Boolean);persist();close();render()};i.onkeydown=e=>{if(e.key=='Enter'&&!e.isComposing)go()};btn(b,'OK',go);setTimeout(()=>i.focus(),50)})}
+function tagDlg(n){dlg('タグ',(b,close)=>{const i=el('input');i.value=(n.tags||[]).join(' ');i.placeholder='スペース区切り(例: 買い物 急ぎ)';b.append(i);const go=()=>{n.tags=i.value.split(/[\s,、　#]+/).filter(Boolean);persist();close();render()};i.onkeydown=e=>{if(e.key=='Enter'&&!e.isComposing)go()};btn(b,'OK',go);b._shown=()=>i.focus()})}
 function archive(n){if(n.lock&&!n.arch){dlg('アーカイブできません',(b,c)=>{b.append(el('p','mu','ロックを解除してください。'));btn(b,'OK',c)});return}
  if(n.arch){const p=byId(n.parentId);n.arch=false;if(n.parentId&&(!p||inTrash(p)||inArch(p)))n.parentId=null}else{n.arch=true;if(sel&&(sel===n.id||isDesc(n.id,sel))){sel=null;document.body.classList.remove('edit')}}
  persist();render()}
@@ -206,16 +206,16 @@ function add(type,pid,kind){
  const o=N.filter(x=>x.parentId===pid).reduce((m,x)=>Math.max(m,x.order),-1)+1;
  const n={id:uid(),type,parentId:pid,name:type=='folder'?'新しいフォルダ':kind=='list'?'新しいリスト':'無題のメモ',body:'',kind,items:kind=='list'?[]:undefined,order:o,open:true,updatedAt:Date.now()};
  N.push(n);const p=byId(pid);if(p)p.open=true;sel=n.id;persist();
- if(type=='note'){document.body.classList.add('edit');render();$('#ti').focus();$('#ti').select()}else{render();rename(n)}
+ if(type=='note'){document.body.classList.add('edit');render();$('#ti').focus();try{$('#ti').setSelectionRange(0,$('#ti').value.length)}catch(e){$('#ti').select()}}else{render();rename(n)}
 }
 function curParent(){if(mob())return cur;const n=byId(sel);if(!n||inTrash(n))return null;return n.type=='folder'?n.id:n.parentId}
 function trash(n){if(hasLock(n)){dlg('削除できません',(b,c)=>{b.append(el('p','mu','ロック中のものが含まれています。ロックを解除してください。'));btn(b,'OK',c)});return}n.trashedAt=Date.now();if(sel&&(sel===n.id||isDesc(n.id,sel)))sel=null;document.body.classList.remove('edit');persist();render()}
 function restore(n){const p=byId(n.parentId);if(n.parentId&&(!p||inTrash(p)))n.parentId=null;n.trashedAt=null;persist();render()}
 function purge(n){const ids=new Set([n.id]);let c=true;while(c){c=false;N.forEach(x=>{if(!ids.has(x.id)&&ids.has(x.parentId)){ids.add(x.id);c=true}})}N=N.filter(x=>!ids.has(x.id));persist();render()}
 /* ---- ダイアログ ---- */
-function dlg(title,build){const o=el('div','ov0'),b=el('div','dl');b.append(el('h3','',title));const close=()=>o.remove();const t0=Date.now();o.onclick=e=>{if(e.target===o&&Date.now()-t0>600)close()};build(b,close);btn(b,'閉じる',close);o.append(b);document.body.append(o)}
+function dlg(title,build){const o=el('div','ov0'),b=el('div','dl');b.append(el('h3','',title));const close=()=>o.remove();const t0=Date.now();o.onclick=e=>{if(e.target===o&&Date.now()-t0>600)close()};build(b,close);btn(b,'閉じる',close);o.append(b);document.body.append(o);if(b._shown)b._shown()}
 function btn(b,t,fn,c){const x=el('button',c||'',t);x.onclick=fn;b.append(x);return x}
-function rename(n){dlg('名前を変更',(b,close)=>{const i=el('input');i.value=n.name;b.append(i);const go=()=>{n.name=i.value.trim()||n.name;n.updatedAt=Date.now();persist();close();render()};i.onkeydown=e=>{if(e.key=='Enter')go()};btn(b,'OK',go);setTimeout(()=>{i.focus();i.select()},50)})}
+function rename(n){dlg('名前を変更',(b,close)=>{const i=el('input');i.value=n.name;b.append(i);const go=()=>{n.name=i.value.trim()||n.name;n.updatedAt=Date.now();persist();close();render()};i.onkeydown=e=>{if(e.key=='Enter')go()};btn(b,'OK',go);b._shown=()=>{i.focus();try{i.setSelectionRange(0,i.value.length)}catch(e){i.select()}}})}
 function moveDlg(n){dlg('移動先を選択',(b,close)=>{
  const go=pid=>{move(n.id,pid);const p=byId(pid);if(p)p.open=true;close();render()};
  btn(b,'（最上位）',()=>go(null));
